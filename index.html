@@ -28,7 +28,7 @@
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
-      text-shadow: 0 0 20px rgba(255, 0, 200, 0.6), 0 0 40px rgba(0, 234, 255, 0.4);
+      text-shadow: 0 0 8px rgba(255, 0, 200, 0.35), 0 0 16px rgba(0, 234, 255, 0.25);
     }
 
     #gameWrapper {
@@ -37,9 +37,9 @@
       border-radius: 16px;
       background: #0a0014;
       box-shadow:
-        0 0 15px #00eaff,
-        0 0 30px #ff00c8,
-        inset 0 0 20px rgba(0, 234, 255, 0.3);
+      0 0 6px #00eaff,
+      0 0 12px #ff00c8,
+      inset 0 0 8px rgba(0, 234, 255, 0.15);
     }
 
     canvas {
@@ -59,8 +59,8 @@
       border-radius: 8px;
       background: #0a0014;
       color: #00eaff;
-      text-shadow: 0 0 8px #00eaff;
-      box-shadow: 0 0 12px #00eaff;
+      box-shadow: 0 0 5px #00eaff;
+      text-shadow: 0 0 3px #00eaff; 
       transition: 0.2s;
     }
 
@@ -197,7 +197,7 @@
     // --- Draw score, color-coded per side ---
     function drawScore() {
       ctx.font = '20px "Press Start 2P"';
-      ctx.shadowBlur = 8;
+      ctx.shadowBlur = 4;
 
       ctx.fillStyle = '#00eaff';
       ctx.shadowColor = '#00eaff';
@@ -291,6 +291,8 @@
 
     // --- UPDATE: runs every frame, changes game state ---
     function update() {
+        rightPaddle.x = canvas.width - 15; // always stay anchored to the current right edge
+        
       if (!gameStarted) return;
       if (gameOver) return;
 
@@ -399,13 +401,13 @@
       // Left paddle (cyan glow)
       ctx.fillStyle = '#00eaff';
       ctx.shadowColor = '#00eaff';
-      ctx.shadowBlur = 15;
+      ctx.shadowBlur = 9;
       ctx.fillRect(leftPaddle.x, leftPaddle.y, paddleWidth, paddleHeight);
 
       // Right paddle (magenta glow)
       ctx.fillStyle = '#ff00c8';
       ctx.shadowColor = '#ff00c8';
-      ctx.shadowBlur = 15;
+      ctx.shadowBlur = 9;
       ctx.fillRect(rightPaddle.x, rightPaddle.y, paddleWidth, paddleHeight);
 
       // Ball (white glow) — hidden once game is over
