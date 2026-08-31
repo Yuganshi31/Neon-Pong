@@ -95,6 +95,16 @@
       max-width: 240px;
     }
 
+    .arrowBtn {
+  width: 50px;
+  height: 50px;
+  font-size: 18px;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none; /* prevents scrolling/zooming while pressing */
+}
+
     /* Step 1 (name entry) and Step 2 (mode select) toggle visibility via JS */
     #modeStep {
       display: none;
@@ -146,6 +156,17 @@
 
     </div>
     <canvas id="gameCanvas" width="800" height="400"></canvas>
+
+    <div id="controls" style="display: flex; justify-content: space-between; width: 100%; margin-top: 10px; box-sizing: border-box;">
+  <div id="leftControls" style="display: flex; flex-direction: column; gap: 8px;">
+    <button id="leftUpBtn" class="arrowBtn">▲</button>
+    <button id="leftDownBtn" class="arrowBtn">▼</button>
+  </div>
+  <div id="rightControls" style="display: none; flex-direction: column; gap: 8px;">
+    <button id="rightUpBtn" class="arrowBtn">▲</button>
+    <button id="rightDownBtn" class="arrowBtn">▼</button>
+  </div>
+</div>
   </div>
 
   <button id="restartBtn">Restart Game</button>
@@ -215,6 +236,33 @@
     document.addEventListener('keydown', (e) => { keysPressed[e.key] = true; });
     document.addEventListener('keyup', (e) => { keysPressed[e.key] = false; });
 
+    // --- On-screen arrow button controls ---
+const leftUpBtn = document.getElementById('leftUpBtn');
+const leftDownBtn = document.getElementById('leftDownBtn');
+const rightUpBtn = document.getElementById('rightUpBtn');
+const rightDownBtn = document.getElementById('rightDownBtn');
+const rightControls = document.getElementById('rightControls');
+
+// Reuse the same keysPressed object your keyboard input already uses —
+// button holds just set the same flags, so update() doesn't need new logic.
+function bindHoldButton(button, key) {
+  const press = (e) => { e.preventDefault(); keysPressed[key] = true; };
+  const release = (e) => { e.preventDefault(); keysPressed[key] = false; };
+
+  button.addEventListener('mousedown', press);
+  button.addEventListener('touchstart', press, { passive: false });
+
+  button.addEventListener('mouseup', release);
+  button.addEventListener('mouseleave', release);
+  button.addEventListener('touchend', release);
+  button.addEventListener('touchcancel', release);
+}
+
+bindHoldButton(leftUpBtn, 'w');
+bindHoldButton(leftDownBtn, 's');
+bindHoldButton(rightUpBtn, 'ArrowUp');
+bindHoldButton(rightDownBtn, 'ArrowDown');
+
     // --- Touch input ---
     // In 'bot' mode: every touch controls ONLY the left paddle, regardless of
     // which side of the screen is touched (prevents touching the bot's paddle).
@@ -273,6 +321,10 @@
 
     function startGame(mode) {
       gameMode = mode;
+
+       if (mode === 'friend') {
+    rightControls.style.display = 'flex';
+  }
 
       // Log name + chosen mode to the sheet (fire-and-forget)
       fetch(SHEET_URL, {
