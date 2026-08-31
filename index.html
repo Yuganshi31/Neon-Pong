@@ -292,7 +292,7 @@
     // --- UPDATE: runs every frame, changes game state ---
     function update() {
         rightPaddle.x = canvas.width - 15; // always stay anchored to the current right edge
-        
+
       if (!gameStarted) return;
       if (gameOver) return;
 
@@ -320,11 +320,11 @@
 
       // Left paddle collision
       if (
-        ball.x - ball.radius <= leftPaddle.x + paddleWidth &&
-        ball.x + ball.radius >= leftPaddle.x &&
-        ball.y >= leftPaddle.y &&
-        ball.y <= leftPaddle.y + paddleHeight
-      ) {
+    ball.x - ball.radius <= leftPaddle.x + paddleWidth &&
+    ball.x + ball.radius >= leftPaddle.x &&
+    ball.y + ball.radius >= leftPaddle.y &&
+    ball.y - ball.radius <= leftPaddle.y + paddleHeight
+) {
         ball.dx *= -1;
         ball.dx *= speedIncrease;
         ball.dy *= speedIncrease;
@@ -334,11 +334,11 @@
 
       // Right paddle collision
       if (
-        ball.x + ball.radius >= rightPaddle.x &&
-        ball.x - ball.radius <= rightPaddle.x + paddleWidth &&
-        ball.y >= rightPaddle.y &&
-        ball.y <= rightPaddle.y + paddleHeight
-      ) {
+    ball.x + ball.radius >= rightPaddle.x &&
+    ball.x - ball.radius <= rightPaddle.x + paddleWidth &&
+    ball.y + ball.radius >= rightPaddle.y &&
+    ball.y - ball.radius <= rightPaddle.y + paddleHeight
+) {
         ball.dx *= -1;
         ball.dx *= speedIncrease;
         ball.dy *= speedIncrease;
