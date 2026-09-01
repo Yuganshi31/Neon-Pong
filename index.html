@@ -63,12 +63,12 @@
       touch-action: none;
     }
 
-    /* Custom Smooth Drag Track Elements */
+    /* Custom Slider Track Elements - Made wider for easier grabbing */
     .slider-track {
       position: relative;
-      width: 24px;
+      width: 32px;
       background: #100520;
-      border-radius: 12px;
+      border-radius: 16px;
       touch-action: none;
       user-select: none;
       -webkit-user-select: none;
@@ -89,8 +89,8 @@
       position: absolute;
       left: 50%;
       transform: translate(-50%, -50%);
-      width: 34px;
-      height: 24px;
+      width: 42px;
+      height: 28px;
       border-radius: 6px;
       pointer-events: none;
     }
@@ -244,22 +244,22 @@
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
 
-    // Paddle settings & Interpolated Target Positions
+    // Paddle settings
     const paddleWidth = 10;
     const paddleHeight = 90;
-    const paddleSpeed = 6;
+    const paddleSpeed = 8; // Faster keyboard movement speed
     const botSpeed = 2.8;
 
-    const leftPaddle = { x: 5, y: 200, targetY: 200 };
-    const rightPaddle = { x: canvas.width - 15, y: 200, targetY: 200 };
+    const leftPaddle = { x: 5, y: 200 };
+    const rightPaddle = { x: canvas.width - 15, y: 200 };
 
-    // --- Medium-Slow Initial Ball Speed & Passive Acceleration ---
-    const baseSpeed = 3.0; // Start quite slow (medium-slow pace)
+    // Medium-Slow Initial Ball Speed & Passive Acceleration
+    const baseSpeed = 3.0;
     const ball = { x: canvas.width / 2, y: canvas.height / 2, dx: baseSpeed, dy: baseSpeed * 0.7, radius: 10 };
     
-    const paddleHitBoost = 1.08;        // Slight speed bump per paddle hit
-    const gradualAccelPerFrame = 0.0012; // Gradual passive acceleration as rally carries on
-    const maxSpeed = 10.0;               // Maximum speed cap to keep it playable
+    const paddleHitBoost = 1.08;        
+    const gradualAccelPerFrame = 0.0012; 
+    const maxSpeed = 10.0;               
 
     let leftScore = 0;
     let rightScore = 0;
@@ -267,20 +267,31 @@
     let winner = null;
     let gameMode = null;
 
-    // --- Custom Smooth Touch/Pointer Slider System ---
-    function setupSmoothSlider(trackElement, thumbElement, updateTargetCallback) {
+    // --- High Sensitivity Instant Touch/Pointer Slider System ---
+    // Sensitivity multiplier: 1.35x allows quick full-range paddle movement with minimal thumb travel
+    const sliderSensitivity = 1.35; 
+
+    function setupSmoothSlider(trackElement, thumbElement, paddle) {
       let isDragging = false;
+      let startY = 0;
+      let startPaddleY = 0;
 
       function handleMove(clientY) {
         const rect = trackElement.getBoundingClientRect();
+        
+        // Calculate absolute position on track with sensitivity multiplier
         let relativeY = clientY - rect.top;
-        relativeY = Math.max(0, Math.min(relativeY, rect.height));
+        let percentage = relativeY / rect.height;
+        
+        // Center the sensitivity scaling relative to track center
+        percentage = 0.5 + (percentage - 0.5) * sliderSensitivity;
+        percentage = Math.max(0, Math.min(1, percentage));
 
-        const percentage = relativeY / rect.height;
+        // Update thumb visually
         thumbElement.style.top = `${percentage * 100}%`;
 
-        // Update target position for smooth interpolation
-        updateTargetCallback(percentage);
+        // Direct instant paddle synchronization (1:1 responsive feel, zero lag)
+        paddle.y = percentage * (canvas.height - paddleHeight);
       }
 
       trackElement.addEventListener('pointerdown', (e) => {
@@ -304,14 +315,9 @@
       trackElement.addEventListener('pointercancel', stopDrag);
     }
 
-    // Connect Sliders to Paddles
-    setupSmoothSlider(p1Track, p1Thumb, (percentage) => {
-      leftPaddle.targetY = percentage * (canvas.height - paddleHeight);
-    });
-
-    setupSmoothSlider(p2Track, p2Thumb, (percentage) => {
-      rightPaddle.targetY = percentage * (canvas.height - paddleHeight);
-    });
+    // Attach high-sensitivity controls directly to paddles
+    setupSmoothSlider(p1Track, p1Thumb, leftPaddle);
+    setupSmoothSlider(p2Track, p2Thumb, rightPaddle);
 
     function updateThumbFromPaddle(trackElement, thumbElement, paddle) {
       const maxPaddleY = canvas.height - paddleHeight;
@@ -392,43 +398,37 @@
 
       if (!gameStarted || gameOver) return;
 
-      // Linear Interpolation (LERP) for buttery-smooth paddle tracking
-      leftPaddle.y += (leftPaddle.targetY - leftPaddle.y) * 0.35;
-
-      if (gameMode === 'friend') {
-        rightPaddle.y += (rightPaddle.targetY - rightPaddle.y) * 0.35;
-      } else if (gameMode === 'bot') {
+      if (gameMode === 'bot') {
         const rightPaddleCenter = rightPaddle.y + paddleHeight / 2;
         if (rightPaddleCenter < ball.y - 10) {
           rightPaddle.y += botSpeed;
         } else if (rightPaddleCenter > ball.y + 10) {
           rightPaddle.y -= botSpeed;
         }
-        rightPaddle.targetY = rightPaddle.y;
       }
 
       // Keyboard Controls fallback
       if (keysPressed['w'] || keysPressed['W']) {
-        leftPaddle.targetY -= paddleSpeed;
+        leftPaddle.y -= paddleSpeed;
         updateThumbFromPaddle(p1Track, p1Thumb, leftPaddle);
       }
       if (keysPressed['s'] || keysPressed['S']) {
-        leftPaddle.targetY += paddleSpeed;
+        leftPaddle.y += paddleSpeed;
         updateThumbFromPaddle(p1Track, p1Thumb, leftPaddle);
       }
 
       if (gameMode === 'friend') {
         if (keysPressed['ArrowUp']) {
-          rightPaddle.targetY -= paddleSpeed;
+          rightPaddle.y -= paddleSpeed;
           updateThumbFromPaddle(p2Track, p2Thumb, rightPaddle);
         }
         if (keysPressed['ArrowDown']) {
-          rightPaddle.targetY += paddleSpeed;
+          rightPaddle.y += paddleSpeed;
           updateThumbFromPaddle(p2Track, p2Thumb, rightPaddle);
         }
       }
 
-      // Smooth gradual ball speed increase over time
+      // Gradual ball speed increase over time
       const currentSpeed = Math.hypot(ball.dx, ball.dy);
       if (currentSpeed < maxSpeed) {
         const accelFactor = 1 + gradualAccelPerFrame;
@@ -494,10 +494,7 @@
       }
 
       // Clamp Paddles inside Canvas Bounds
-      leftPaddle.targetY = Math.max(0, Math.min(leftPaddle.targetY, canvas.height - paddleHeight));
       leftPaddle.y = Math.max(0, Math.min(leftPaddle.y, canvas.height - paddleHeight));
-
-      rightPaddle.targetY = Math.max(0, Math.min(rightPaddle.targetY, canvas.height - paddleHeight));
       rightPaddle.y = Math.max(0, Math.min(rightPaddle.y, canvas.height - paddleHeight));
     }
 
@@ -568,9 +565,7 @@
       winner = null;
       resetBall();
       leftPaddle.y = canvas.height / 2 - paddleHeight / 2;
-      leftPaddle.targetY = leftPaddle.y;
       rightPaddle.y = canvas.height / 2 - paddleHeight / 2;
-      rightPaddle.targetY = rightPaddle.y;
 
       p1Thumb.style.top = '50%';
       p2Thumb.style.top = '50%';
