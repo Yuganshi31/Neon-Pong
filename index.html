@@ -7,19 +7,20 @@
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
   <style>
     body {
-  margin: 0;
-  background: radial-gradient(circle at center, #1a0a2e 0%, #0a0014 100%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;   /* changed from center */
-  min-height: 100vh;             /* changed from height */
-  overflow-y: auto;              /* new — allows scrolling if content is tall */
-  padding: 20px;
-  box-sizing: border-box;
-  gap: 16px;
-  font-family: 'Press Start 2P', Arial, sans-serif;
-}
+      margin: 0;
+      background: radial-gradient(circle at center, #1a0a2e 0%, #0a0014 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 100vh;
+      overflow: hidden; /* Prevents page scroll while dragging sliders */
+      padding: 20px;
+      box-sizing: border-box;
+      gap: 16px;
+      font-family: 'Press Start 2P', Arial, sans-serif;
+      touch-action: none;
+    }
 
     h1 {
       margin: 0;
@@ -38,9 +39,20 @@
       border-radius: 16px;
       background: #0a0014;
       box-shadow:
-      0 0 6px #00eaff,
-      0 0 12px #ff00c8,
-      inset 0 0 8px rgba(0, 234, 255, 0.15);
+        0 0 6px #00eaff,
+        0 0 12px #ff00c8,
+        inset 0 0 8px rgba(0, 234, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #playArea {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      position: relative;
     }
 
     canvas {
@@ -48,6 +60,49 @@
       max-width: 100%;
       border-radius: 8px;
       display: block;
+      touch-action: none;
+    }
+
+    /* Custom Smooth Drag Track Elements */
+    .slider-track {
+      position: relative;
+      width: 24px;
+      background: #100520;
+      border-radius: 12px;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: pointer;
+    }
+
+    #p1Track {
+      border: 2px solid #00eaff;
+      box-shadow: 0 0 8px rgba(0, 234, 255, 0.3);
+    }
+
+    #p2Track {
+      border: 2px solid #ff00c8;
+      box-shadow: 0 0 8px rgba(255, 0, 200, 0.3);
+    }
+
+    .slider-thumb {
+      position: absolute;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 34px;
+      height: 24px;
+      border-radius: 6px;
+      pointer-events: none;
+    }
+
+    #p1Thumb {
+      background: #00eaff;
+      box-shadow: 0 0 12px #00eaff;
+    }
+
+    #p2Thumb {
+      background: #ff00c8;
+      box-shadow: 0 0 12px #ff00c8;
     }
 
     button {
@@ -71,10 +126,11 @@
 
     #nameOverlay {
       position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-      background: rgba(0,0,0,0.9); display: flex; flex-direction: column;
+      background: rgba(0,0,0,0.92); display: flex; flex-direction: column;
       align-items: center; justify-content: center; color: white; z-index: 10;
       font-family: 'Press Start 2P', Arial, sans-serif; text-align: center;
       padding: 20px; box-sizing: border-box;
+      border-radius: 16px;
     }
 
     #nameOverlay h2 {
@@ -95,17 +151,6 @@
       max-width: 240px;
     }
 
-    .arrowBtn {
-  width: 50px;
-  height: 50px;
-  font-size: 18px;
-  padding: 0;
-  user-select: none;
-  -webkit-user-select: none;
-  touch-action: none; /* prevents scrolling/zooming while pressing */
-}
-
-    /* Step 1 (name entry) and Step 2 (mode select) toggle visibility via JS */
     #modeStep {
       display: none;
       flex-direction: column;
@@ -131,7 +176,6 @@
       background: #ff00c8;
       color: #0a0014;
     }
-    
   </style>
 </head>
 <body>
@@ -139,8 +183,6 @@
 
   <div id="gameWrapper">
     <div id="nameOverlay">
-
-      <!-- Step 1: name entry -->
       <div id="nameStep">
         <h2>Enter your name to play</h2>
         <input id="playerNameInput" type="text" placeholder="Your name" />
@@ -148,26 +190,24 @@
         <button id="continueBtn">Continue</button>
       </div>
 
-      <!-- Step 2: mode select (shown after name is entered) -->
       <div id="modeStep">
         <h2>Choose mode</h2>
         <button id="botModeBtn" class="modeBtn">Play vs Bot</button>
         <button id="friendModeBtn" class="modeBtn">Play vs Friend</button>
       </div>
-
     </div>
-    <canvas id="gameCanvas" width="800" height="400"></canvas>
 
-    <div id="controls" style="display: flex; justify-content: space-between; width: 100%; margin-top: 10px; box-sizing: border-box;">
-  <div id="leftControls" style="display: flex; flex-direction: column; gap: 8px;">
-    <button id="leftUpBtn" class="arrowBtn">▲</button>
-    <button id="leftDownBtn" class="arrowBtn">▼</button>
-  </div>
-  <div id="rightControls" style="display: none; flex-direction: column; gap: 8px;">
-    <button id="rightUpBtn" class="arrowBtn">▲</button>
-    <button id="rightDownBtn" class="arrowBtn">▼</button>
-  </div>
-</div>
+    <div id="playArea">
+      <div class="slider-track" id="p1Track">
+        <div class="slider-thumb" id="p1Thumb"></div>
+      </div>
+
+      <canvas id="gameCanvas" width="800" height="400"></canvas>
+
+      <div class="slider-track" id="p2Track" style="display: none;">
+        <div class="slider-thumb" id="p2Thumb"></div>
+      </div>
+    </div>
   </div>
 
   <button id="restartBtn">Restart Game</button>
@@ -176,51 +216,110 @@
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
 
-    // --- Responsive canvas sizing ---
+    const p1Track = document.getElementById('p1Track');
+    const p1Thumb = document.getElementById('p1Thumb');
+    const p2Track = document.getElementById('p2Track');
+    const p2Thumb = document.getElementById('p2Thumb');
+
+    // Canvas Sizing
     function resizeCanvas() {
-  const isPortrait = window.innerHeight > window.innerWidth;
-  const aspectRatio = isPortrait ? 1.3 : 2; // taller/more square board on portrait phones
+      const isPortrait = window.innerHeight > window.innerWidth;
+      const aspectRatio = isPortrait ? 1.3 : 2;
 
-  let newWidth = window.innerWidth;
-  let newHeight = newWidth / aspectRatio;
+      let newWidth = window.innerWidth * 0.72;
+      let newHeight = newWidth / aspectRatio;
 
-  // Leave room below the canvas for title/buttons — cap at 65% of screen height
-  const maxAllowedHeight = window.innerHeight * 0.65;
-  if (newHeight > maxAllowedHeight) {
-    newHeight = maxAllowedHeight;
-    newWidth = newHeight * aspectRatio;
-  }
+      const maxAllowedHeight = window.innerHeight * 0.65;
+      if (newHeight > maxAllowedHeight) {
+        newHeight = maxAllowedHeight;
+        newWidth = newHeight * aspectRatio;
+      }
 
-  canvas.width = newWidth;
-  canvas.height = newHeight;
-}
+      canvas.width = newWidth;
+      canvas.height = newHeight;
+
+      p1Track.style.height = `${canvas.height}px`;
+      p2Track.style.height = `${canvas.height}px`;
+    }
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
 
-    // --- Paddle state ---
+    // Paddle settings & Interpolated Target Positions
     const paddleWidth = 10;
     const paddleHeight = 90;
-    const paddleSpeed = 5; // human player speed
-    const botSpeed = 2.5;  // bot speed
+    const paddleSpeed = 6;
+    const botSpeed = 2.8;
 
-    const leftPaddle = { x: 5, y: 200 };
-    const rightPaddle = { x: canvas.width - 15, y: 200 };
+    const leftPaddle = { x: 5, y: 200, targetY: 200 };
+    const rightPaddle = { x: canvas.width - 15, y: 200, targetY: 200 };
 
-    // --- Ball state ---
-    const ball = { x: canvas.width / 2, y: canvas.height / 2, dx: 5, dy: 3.5, radius: 10 };
-    const speedIncrease = 1.15; // multiplier applied on every paddle hit
-    const maxSpeed = 10;        // cap so collision detection stays reliable
+    // --- Medium-Slow Initial Ball Speed & Passive Acceleration ---
+    const baseSpeed = 3.0; // Start quite slow (medium-slow pace)
+    const ball = { x: canvas.width / 2, y: canvas.height / 2, dx: baseSpeed, dy: baseSpeed * 0.7, radius: 10 };
+    
+    const paddleHitBoost = 1.08;        // Slight speed bump per paddle hit
+    const gradualAccelPerFrame = 0.0012; // Gradual passive acceleration as rally carries on
+    const maxSpeed = 10.0;               // Maximum speed cap to keep it playable
 
-    // --- Score tracking ---
     let leftScore = 0;
     let rightScore = 0;
-
-    // --- Game state ---
     let gameOver = false;
     let winner = null;
-    let gameMode = null; // 'bot' or 'friend' — set once mode is chosen
+    let gameMode = null;
 
-    // --- Draw score, color-coded per side ---
+    // --- Custom Smooth Touch/Pointer Slider System ---
+    function setupSmoothSlider(trackElement, thumbElement, updateTargetCallback) {
+      let isDragging = false;
+
+      function handleMove(clientY) {
+        const rect = trackElement.getBoundingClientRect();
+        let relativeY = clientY - rect.top;
+        relativeY = Math.max(0, Math.min(relativeY, rect.height));
+
+        const percentage = relativeY / rect.height;
+        thumbElement.style.top = `${percentage * 100}%`;
+
+        // Update target position for smooth interpolation
+        updateTargetCallback(percentage);
+      }
+
+      trackElement.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        trackElement.setPointerCapture(e.pointerId);
+        handleMove(e.clientY);
+      });
+
+      trackElement.addEventListener('pointermove', (e) => {
+        if (isDragging) handleMove(e.clientY);
+      });
+
+      const stopDrag = (e) => {
+        if (isDragging) {
+          isDragging = false;
+          try { trackElement.releasePointerCapture(e.pointerId); } catch(err){}
+        }
+      };
+
+      trackElement.addEventListener('pointerup', stopDrag);
+      trackElement.addEventListener('pointercancel', stopDrag);
+    }
+
+    // Connect Sliders to Paddles
+    setupSmoothSlider(p1Track, p1Thumb, (percentage) => {
+      leftPaddle.targetY = percentage * (canvas.height - paddleHeight);
+    });
+
+    setupSmoothSlider(p2Track, p2Thumb, (percentage) => {
+      rightPaddle.targetY = percentage * (canvas.height - paddleHeight);
+    });
+
+    function updateThumbFromPaddle(trackElement, thumbElement, paddle) {
+      const maxPaddleY = canvas.height - paddleHeight;
+      if (maxPaddleY <= 0) return;
+      const percentage = Math.max(0, Math.min(1, paddle.y / maxPaddleY));
+      thumbElement.style.top = `${percentage * 100}%`;
+    }
+
     function drawScore() {
       ctx.font = '20px "Press Start 2P"';
       ctx.shadowBlur = 4;
@@ -236,69 +335,11 @@
       ctx.shadowBlur = 0;
     }
 
-    // --- Keyboard input tracking ---
+    // Keyboard controls fallback
     const keysPressed = {};
     document.addEventListener('keydown', (e) => { keysPressed[e.key] = true; });
     document.addEventListener('keyup', (e) => { keysPressed[e.key] = false; });
 
-    // --- On-screen arrow button controls ---
-const leftUpBtn = document.getElementById('leftUpBtn');
-const leftDownBtn = document.getElementById('leftDownBtn');
-const rightUpBtn = document.getElementById('rightUpBtn');
-const rightDownBtn = document.getElementById('rightDownBtn');
-const rightControls = document.getElementById('rightControls');
-
-// Reuse the same keysPressed object your keyboard input already uses —
-// button holds just set the same flags, so update() doesn't need new logic.
-function bindHoldButton(button, key) {
-  const press = (e) => { e.preventDefault(); keysPressed[key] = true; };
-  const release = (e) => { e.preventDefault(); keysPressed[key] = false; };
-
-  button.addEventListener('mousedown', press);
-  button.addEventListener('touchstart', press, { passive: false });
-
-  button.addEventListener('mouseup', release);
-  button.addEventListener('mouseleave', release);
-  button.addEventListener('touchend', release);
-  button.addEventListener('touchcancel', release);
-}
-
-bindHoldButton(leftUpBtn, 'w');
-bindHoldButton(leftDownBtn, 's');
-bindHoldButton(rightUpBtn, 'ArrowUp');
-bindHoldButton(rightDownBtn, 'ArrowDown');
-
-    // --- Touch input ---
-    // In 'bot' mode: every touch controls ONLY the left paddle, regardless of
-    // which side of the screen is touched (prevents touching the bot's paddle).
-    // In 'friend' mode: left half of screen controls left paddle, right half
-    // controls right paddle (split-screen local multiplayer).
-    canvas.addEventListener('touchmove', (e) => {
-      e.preventDefault();
-      const rect = canvas.getBoundingClientRect();
-
-      if (gameMode === 'bot') {
-        const touch = e.touches[0];
-        const touchY = touch.clientY - rect.top;
-        leftPaddle.y = touchY - paddleHeight / 2;
-        return;
-      }
-
-      // friend mode: loop through every active touch
-      for (let i = 0; i < e.touches.length; i++) {
-        const touch = e.touches[i];
-        const touchX = touch.clientX - rect.left;
-        const touchY = touch.clientY - rect.top;
-
-        if (touchX < canvas.width / 2) {
-          leftPaddle.y = touchY - paddleHeight / 2;
-        } else {
-          rightPaddle.y = touchY - paddleHeight / 2;
-        }
-      }
-    }, { passive: false });
-
-    // --- Name entry / mode select / player logging ---
     let gameStarted = false;
     const SHEET_URL = 'https://script.google.com/macros/s/AKfycbzGmlfGpi5Xt5ZY-uYht9voSASb-rdQsdhxOlgGD8JzAqS7BHiwlvqtzhh7e37b0AVPBw/exec';
 
@@ -312,7 +353,6 @@ bindHoldButton(rightDownBtn, 'ArrowDown');
 
     let playerName = '';
 
-    // Step 1 -> Step 2: validate name, then reveal mode selection
     continueBtn.addEventListener('click', () => {
       const name = playerNameInput.value.trim();
       if (name === '') {
@@ -327,11 +367,12 @@ bindHoldButton(rightDownBtn, 'ArrowDown');
     function startGame(mode) {
       gameMode = mode;
 
-       if (mode === 'friend') {
-    rightControls.style.display = 'flex';
-  }
+      if (mode === 'friend') {
+        p2Track.style.display = 'block';
+      } else {
+        p2Track.style.display = 'none';
+      }
 
-      // Log name + chosen mode to the sheet (fire-and-forget)
       fetch(SHEET_URL, {
         method: 'POST',
         mode: 'no-cors',
@@ -346,64 +387,86 @@ bindHoldButton(rightDownBtn, 'ArrowDown');
     botModeBtn.addEventListener('click', () => startGame('bot'));
     friendModeBtn.addEventListener('click', () => startGame('friend'));
 
-    // --- UPDATE: runs every frame, changes game state ---
     function update() {
-        rightPaddle.x = canvas.width - 15; // always stay anchored to the current right edge
+      rightPaddle.x = canvas.width - 15;
 
-      if (!gameStarted) return;
-      if (gameOver) return;
+      if (!gameStarted || gameOver) return;
 
-      // Left paddle: W/S (keyboard), also updated directly by touch
-      if (keysPressed['w'] || keysPressed['W']) leftPaddle.y -= paddleSpeed;
-      if (keysPressed['s'] || keysPressed['S']) leftPaddle.y += paddleSpeed;
+      // Linear Interpolation (LERP) for buttery-smooth paddle tracking
+      leftPaddle.y += (leftPaddle.targetY - leftPaddle.y) * 0.35;
 
       if (gameMode === 'friend') {
-        // Right paddle: real player, Arrow keys
-        if (keysPressed['ArrowUp']) rightPaddle.y -= paddleSpeed;
-        if (keysPressed['ArrowDown']) rightPaddle.y += paddleSpeed;
+        rightPaddle.y += (rightPaddle.targetY - rightPaddle.y) * 0.35;
       } else if (gameMode === 'bot') {
-        // Right paddle: AI chases the ball's y position
         const rightPaddleCenter = rightPaddle.y + paddleHeight / 2;
         if (rightPaddleCenter < ball.y - 10) {
           rightPaddle.y += botSpeed;
         } else if (rightPaddleCenter > ball.y + 10) {
           rightPaddle.y -= botSpeed;
         }
+        rightPaddle.targetY = rightPaddle.y;
       }
 
-      // Move the ball
+      // Keyboard Controls fallback
+      if (keysPressed['w'] || keysPressed['W']) {
+        leftPaddle.targetY -= paddleSpeed;
+        updateThumbFromPaddle(p1Track, p1Thumb, leftPaddle);
+      }
+      if (keysPressed['s'] || keysPressed['S']) {
+        leftPaddle.targetY += paddleSpeed;
+        updateThumbFromPaddle(p1Track, p1Thumb, leftPaddle);
+      }
+
+      if (gameMode === 'friend') {
+        if (keysPressed['ArrowUp']) {
+          rightPaddle.targetY -= paddleSpeed;
+          updateThumbFromPaddle(p2Track, p2Thumb, rightPaddle);
+        }
+        if (keysPressed['ArrowDown']) {
+          rightPaddle.targetY += paddleSpeed;
+          updateThumbFromPaddle(p2Track, p2Thumb, rightPaddle);
+        }
+      }
+
+      // Smooth gradual ball speed increase over time
+      const currentSpeed = Math.hypot(ball.dx, ball.dy);
+      if (currentSpeed < maxSpeed) {
+        const accelFactor = 1 + gradualAccelPerFrame;
+        ball.dx *= accelFactor;
+        ball.dy *= accelFactor;
+      }
+
+      // Ball Movement
       ball.x += ball.dx;
       ball.y += ball.dy;
 
-      // Left paddle collision
+      // Left Paddle Collision
       if (
-    ball.x - ball.radius <= leftPaddle.x + paddleWidth &&
-    ball.x + ball.radius >= leftPaddle.x &&
-    ball.y + ball.radius >= leftPaddle.y &&
-    ball.y - ball.radius <= leftPaddle.y + paddleHeight
-) {
+        ball.x - ball.radius <= leftPaddle.x + paddleWidth &&
+        ball.x + ball.radius >= leftPaddle.x &&
+        ball.y + ball.radius >= leftPaddle.y &&
+        ball.y - ball.radius <= leftPaddle.y + paddleHeight
+      ) {
         ball.dx *= -1;
-        ball.dx *= speedIncrease;
-        ball.dy *= speedIncrease;
-        if (Math.abs(ball.dx) > maxSpeed) ball.dx = maxSpeed * Math.sign(ball.dx);
-        if (Math.abs(ball.dy) > maxSpeed) ball.dy = maxSpeed * Math.sign(ball.dy);
+        ball.dx *= paddleHitBoost;
+        ball.dy *= paddleHitBoost;
+        ball.x = leftPaddle.x + paddleWidth + ball.radius; // Prevent sticky bounds
       }
 
-      // Right paddle collision
+      // Right Paddle Collision
       if (
-    ball.x + ball.radius >= rightPaddle.x &&
-    ball.x - ball.radius <= rightPaddle.x + paddleWidth &&
-    ball.y + ball.radius >= rightPaddle.y &&
-    ball.y - ball.radius <= rightPaddle.y + paddleHeight
-) {
+        ball.x + ball.radius >= rightPaddle.x &&
+        ball.x - ball.radius <= rightPaddle.x + paddleWidth &&
+        ball.y + ball.radius >= rightPaddle.y &&
+        ball.y - ball.radius <= rightPaddle.y + paddleHeight
+      ) {
         ball.dx *= -1;
-        ball.dx *= speedIncrease;
-        ball.dy *= speedIncrease;
-        if (Math.abs(ball.dx) > maxSpeed) ball.dx = maxSpeed * Math.sign(ball.dx);
-        if (Math.abs(ball.dy) > maxSpeed) ball.dy = maxSpeed * Math.sign(ball.dy);
+        ball.dx *= paddleHitBoost;
+        ball.dy *= paddleHitBoost;
+        ball.x = rightPaddle.x - ball.radius; // Prevent sticky bounds
       }
 
-      // Top/bottom wall bounce
+      // Top/Bottom Bounce
       if (ball.y - ball.radius <= 0) {
         ball.y = ball.radius;
         ball.dy *= -1;
@@ -415,11 +478,13 @@ bindHoldButton(rightDownBtn, 'ArrowDown');
       // Scoring
       if (ball.x - ball.radius <= 0) {
         rightScore++;
+        resetBall();
       } else if (ball.x + ball.radius >= canvas.width) {
         leftScore++;
+        resetBall();
       }
 
-      // Win condition — label depends on mode
+      // Check Winner
       if (leftScore >= 5) {
         gameOver = true;
         winner = 'Player 1';
@@ -428,25 +493,25 @@ bindHoldButton(rightDownBtn, 'ArrowDown');
         winner = gameMode === 'bot' ? 'Bot' : 'Player 2';
       }
 
-      // Reset ball to center after a score
-      if (ball.x - ball.radius <= 0 || ball.x + ball.radius >= canvas.width) {
-        ball.x = canvas.width / 2;
-        ball.y = canvas.height / 2;
-        ball.dx = 5 * (ball.dx > 0 ? -1 : 1); // reset speed, serve toward whoever conceded
-        ball.dy = 3.5 * (Math.random() < 0.5 ? -1 : 1);
-      }
-
-      // Clamp paddles within canvas bounds
+      // Clamp Paddles inside Canvas Bounds
+      leftPaddle.targetY = Math.max(0, Math.min(leftPaddle.targetY, canvas.height - paddleHeight));
       leftPaddle.y = Math.max(0, Math.min(leftPaddle.y, canvas.height - paddleHeight));
+
+      rightPaddle.targetY = Math.max(0, Math.min(rightPaddle.targetY, canvas.height - paddleHeight));
       rightPaddle.y = Math.max(0, Math.min(rightPaddle.y, canvas.height - paddleHeight));
     }
 
-    // --- DRAW: runs every frame, renders current state ---
+    function resetBall() {
+      ball.x = canvas.width / 2;
+      ball.y = canvas.height / 2;
+      ball.dx = baseSpeed * (ball.dx > 0 ? -1 : 1);
+      ball.dy = (baseSpeed * 0.7) * (Math.random() < 0.5 ? -1 : 1);
+    }
+
     function draw() {
       ctx.fillStyle = 'black';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Dashed center line
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
       ctx.setLineDash([10, 10]);
       ctx.beginPath();
@@ -455,19 +520,19 @@ bindHoldButton(rightDownBtn, 'ArrowDown');
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Left paddle (cyan glow)
+      // Left Paddle
       ctx.fillStyle = '#00eaff';
       ctx.shadowColor = '#00eaff';
       ctx.shadowBlur = 9;
       ctx.fillRect(leftPaddle.x, leftPaddle.y, paddleWidth, paddleHeight);
 
-      // Right paddle (magenta glow)
+      // Right Paddle
       ctx.fillStyle = '#ff00c8';
       ctx.shadowColor = '#ff00c8';
       ctx.shadowBlur = 9;
       ctx.fillRect(rightPaddle.x, rightPaddle.y, paddleWidth, paddleHeight);
 
-      // Ball (white glow) — hidden once game is over
+      // Ball
       if (!gameOver) {
         ctx.fillStyle = 'white';
         ctx.shadowColor = 'white';
@@ -478,7 +543,6 @@ bindHoldButton(rightDownBtn, 'ArrowDown');
       }
 
       ctx.shadowBlur = 0;
-
       drawScore();
 
       if (gameOver) {
@@ -502,20 +566,19 @@ bindHoldButton(rightDownBtn, 'ArrowDown');
       rightScore = 0;
       gameOver = false;
       winner = null;
-      ball.x = canvas.width / 2;
-      ball.y = canvas.height / 2;
-      ball.dx = 5;
-      ball.dy = 3.5;
+      resetBall();
       leftPaddle.y = canvas.height / 2 - paddleHeight / 2;
+      leftPaddle.targetY = leftPaddle.y;
       rightPaddle.y = canvas.height / 2 - paddleHeight / 2;
-      // Note: gameMode is intentionally NOT reset here, so Restart keeps
-      // playing the same mode. Refresh the page to pick a different mode.
+      rightPaddle.targetY = rightPaddle.y;
+
+      p1Thumb.style.top = '50%';
+      p2Thumb.style.top = '50%';
     }
 
     const restartBtn = document.getElementById('restartBtn');
     restartBtn.addEventListener('click', restartGame);
 
-    // --- GAME LOOP ---
     function gameLoop() {
       update();
       draw();
